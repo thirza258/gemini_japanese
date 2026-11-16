@@ -1,7 +1,7 @@
 FROM node:24-slim AS builder
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --fetch-retries=5 --fetch-retry-factor=2 --fetch-retry-mintimeout=10000 --fetch-retry-maxtimeout=60000
 COPY . .
 ARG VITE_OPENROUTER_MODEL
 ENV VITE_OPENROUTER_MODEL=${VITE_OPENROUTER_MODEL}
