@@ -10,6 +10,8 @@ import { ReadingRoom } from "./components/ReadingRoom";
 import { Courses } from "./components/Courses";
 import { InteractiveTranslator } from "./components/InteractiveTranslator";
 import { StudyProgress } from "./components/StudyProgress";
+import { AdaptiveHub } from "./components/AdaptiveHub";
+import { AiTutor } from "./components/AiTutor";
 import { ApiKeyModal } from "./components/ApiKeyModal";
 import { AccountButton, Icon, type IconName } from "./components/StudyUI";
 import {
@@ -34,6 +36,8 @@ const navigation: {
   glyph?: string;
 }[] = [
   { page: "dashboard", label: "Overview", icon: "home" },
+  { page: "adaptive", label: "Adaptive coach", icon: "target" },
+  { page: "tutor", label: "AI tutor & writing", icon: "grammar" },
   { page: "courses", label: "JLPT courses", icon: "book" },
   { page: "kanji", label: "Kanji flashcards", icon: "cards" },
   { page: "builder", label: "Kanji builder", icon: "build" },
@@ -124,6 +128,8 @@ function App() {
   const {
     progress,
     history,
+    learnerProfile,
+    updateLearnerProfile,
     saveHistory,
     record,
     setLevel,
@@ -134,6 +140,7 @@ function App() {
   } = useStudy(account.user?.id || null);
   const [page, setPage] = useState(readPage);
   const [theme, setTheme] = useState(initialTheme);
+  const [tutorConcept, setTutorConcept] = useState<string>("〜わけではない");
 
   useEffect(() => {
     document.documentElement.dataset.petals = "true";
@@ -482,6 +489,24 @@ function App() {
                 progress={progress}
                 onNavigate={navigate}
                 onLevelChange={setLevel}
+              />
+            )}
+            {page === "adaptive" && (
+              <AdaptiveHub
+                profile={learnerProfile}
+                onUpdateProfile={updateLearnerProfile}
+                onRecordStudy={(module, id, level, correct) => record(module, id, level, correct)}
+                onNavigateToTutor={(concept) => {
+                  setTutorConcept(concept);
+                  navigate("tutor");
+                }}
+              />
+            )}
+            {page === "tutor" && (
+              <AiTutor
+                initialConcept={tutorConcept}
+                learnerLevel={progress.level}
+                onOpenSettings={() => setSettingsOpen(true)}
               />
             )}
             {page === "courses" && (

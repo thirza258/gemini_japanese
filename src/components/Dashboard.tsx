@@ -33,6 +33,22 @@ export function Dashboard({ progress, onNavigate, onLevelChange }: Props) {
     icon: IconName;
   }[] = [
     {
+      page: "adaptive",
+      symbol: "適",
+      title: "Adaptive learning coach",
+      description: "Bayesian knowledge tracing, automated error taxonomy, and personalized practice targeting your exact gaps.",
+      meta: "Proficiency model · BKT · diagnostic assessment",
+      icon: "target",
+    },
+    {
+      page: "tutor",
+      symbol: "教",
+      title: "AI tutor & writing coach",
+      description: "Contextual grammar explanations, simple Japanese paraphrasing (簡単な日本語), sentence production, and speaking rate analysis.",
+      meta: "Contextual tutor · sentence production · mora rate",
+      icon: "grammar",
+    },
+    {
       page: "courses",
       symbol: "道",
       title: "JLPT courses & daily sentences",

@@ -2,7 +2,8 @@ import { resolve } from "node:path";
 import { existsSync } from "node:fs";
 import { createApp } from "./app.mjs";
 
-if (existsSync(".env")) process.loadEnvFile(".env");
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+else if (existsSync(".env")) process.loadEnvFile(".env");
 const production =
   process.env.NODE_ENV === "production" ||
   process.argv.includes("--production");

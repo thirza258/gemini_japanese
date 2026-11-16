@@ -6,7 +6,9 @@ export type StudyModule =
   | "builder"
   | "particles"
   | "kana"
-  | "reading";
+  | "reading"
+  | "adaptive"
+  | "tutor";
 export type Page = "dashboard" | StudyModule | "translator" | "progress";
 
 export const LEVEL_DETAILS: Record<

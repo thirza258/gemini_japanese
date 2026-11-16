@@ -1,7 +1,16 @@
 import { HttpError } from "./security.mjs";
 
 const levels = ["N5", "N4", "N3", "N2", "N1"];
-const modules = ["courses", "kanji", "builder", "particles", "kana", "reading"];
+const modules = [
+  "courses",
+  "kanji",
+  "builder",
+  "particles",
+  "kana",
+  "reading",
+  "adaptive",
+  "tutor",
+];
 const isString = (value, max = 12000) =>
   typeof value === "string" && value.length <= max;
 const fail = () => {
@@ -62,7 +71,7 @@ export function validateLearningData(data) {
   )
     fail();
   // Only learning fields are stored. The account always comes from the session.
-  return {
+  const validated = {
     progress: {
       version: 1,
       level: progress.level,
@@ -94,4 +103,8 @@ export function validateLearningData(data) {
       }),
     ),
   };
+  if (data.learnerProfile && typeof data.learnerProfile === "object") {
+    validated.learnerProfile = data.learnerProfile;
+  }
+  return validated;
 }

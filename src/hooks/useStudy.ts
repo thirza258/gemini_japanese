@@ -3,6 +3,10 @@ import { type Level, type StudyModule } from "../data/curriculum";
 import { localDate, type HistoryEntry } from "../data/learningProgress";
 import { StudySession } from "../data/studySession";
 import { createLearningRepository } from "../auth/learningRepository";
+import {
+  createInitialLearnerProfile,
+  type LearnerProfile,
+} from "../data/adaptive/learnerModel";
 
 export { getStudyStats, localDate } from "../data/learningProgress";
 export type { StudyEvent, StudyProgress } from "../data/learningProgress";
@@ -74,9 +78,22 @@ export function useStudy(userId: string | null) {
         ...previous.history.filter((item) => item.input !== entry.input),
       ].slice(0, 20),
     }));
+  const updateLearnerProfile = useCallback(
+    (profile: LearnerProfile) => {
+      session.update((previous) => ({
+        ...previous,
+        learnerProfile: profile,
+      }));
+    },
+    [session],
+  );
+
   return {
     progress: data.progress,
     history: data.history,
+    learnerProfile:
+      data.learnerProfile || createInitialLearnerProfile(data.progress.level),
+    updateLearnerProfile,
     saveHistory,
     record,
     setLevel,

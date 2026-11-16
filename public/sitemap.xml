@@ -17,6 +17,18 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://hira.nevatal.id/adaptive</loc>
+    <lastmod>2026-09-18T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://hira.nevatal.id/tutor</loc>
+    <lastmod>2026-09-18T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://hira.nevatal.id/kanji</loc>
     <lastmod>2026-09-18T00:00:00+00:00</lastmod>
     <changefreq>weekly</changefreq>

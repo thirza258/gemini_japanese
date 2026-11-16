@@ -1,5 +1,6 @@
 import { LEVELS, type Level, type StudyModule } from "./curriculum";
 import type { TranslationResponse } from "../ai_handler/translator";
+import type { LearnerProfile } from "./adaptive/learnerModel";
 
 export interface StudyEvent {
   id: string;
@@ -22,6 +23,7 @@ export interface HistoryEntry extends TranslationResponse {
 export interface LearningData {
   progress: StudyProgress;
   history: HistoryEntry[];
+  learnerProfile?: LearnerProfile;
 }
 
 export function emptyLearningData(): LearningData {
@@ -55,7 +57,7 @@ export function readLearningData(value: unknown): LearningData {
           (event: Partial<StudyEvent> | null) =>
             event &&
             typeof event.id === "string" &&
-            ["courses", "kanji", "builder", "particles", "kana", "reading"].includes(
+            ["courses", "kanji", "builder", "particles", "kana", "reading", "adaptive", "tutor"].includes(
               event.module || "",
             ) &&
             LEVELS.includes(event.level as Level) &&
@@ -65,6 +67,9 @@ export function readLearningData(value: unknown): LearningData {
         )
         .slice(-3000),
     },
+    ...(data?.learnerProfile && typeof data.learnerProfile === "object"
+      ? { learnerProfile: data.learnerProfile as LearnerProfile }
+      : {}),
     history: data.history
       .filter(
         (entry) =>

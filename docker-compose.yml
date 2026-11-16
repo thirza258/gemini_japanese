@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        VITE_OPENROUTER_MODEL: ${VITE_OPENROUTER_MODEL:-google/gemma-4-26b-a4b-it}
+        VITE_OPENROUTER_MODEL: ${VITE_OPENROUTER_MODEL:-google/gemma-4-26b-a4b-it:free}
         VITE_OPENROUTER_ENDPOINT: ${VITE_OPENROUTER_ENDPOINT:-/api/openrouter/chat/completions}
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}

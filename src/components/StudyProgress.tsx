@@ -22,6 +22,8 @@ const names: Record<StudyModule, string> = {
   particles: "Particles & grammar",
   kana: "Hiragana & katakana",
   reading: "Reading room",
+  adaptive: "Adaptive coach",
+  tutor: "AI tutor & writing",
 };
 export function StudyProgress({
   progress,

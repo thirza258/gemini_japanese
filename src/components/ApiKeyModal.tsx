@@ -183,8 +183,31 @@ export function ApiKeyModal({
           required
           value={model}
           onChange={(event) => setModel(event.target.value)}
-          placeholder="provider/model-name"
+          placeholder="provider/model-name:free"
         />
+        <div className="settings-presets" style={{ marginTop: "0.25rem" }}>
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => setModel("google/gemma-4-26b-a4b-it:free")}
+          >
+            Gemma 26B (Free)
+          </button>
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => setModel("openrouter/free")}
+          >
+            Auto Free Router
+          </button>
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => setModel("google/gemma-4-31b-it:free")}
+          >
+            Gemma 31B (Free)
+          </button>
+        </div>
         {error && (
           <p className="form-error" role="alert">
             {error}

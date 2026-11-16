@@ -14,7 +14,7 @@ export const STORAGE_MODEL = "nevatal_openrouter_model";
 export const DEFAULT_ENDPOINT = "/api/openrouter/chat/completions";
 export const DIRECT_OPENROUTER_ENDPOINT =
   "https://openrouter.ai/api/v1/chat/completions";
-export const DEFAULT_MODEL = "google/gemma-4-26b-a4b-it";
+export const DEFAULT_MODEL = "google/gemma-4-26b-a4b-it:free";
 export const ENCRYPTED_PREFIX = "enc:v1:";
 
 // Fallback pepper derived for local device-bound encryption when no user passphrase is provided
