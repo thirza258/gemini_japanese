@@ -18,8 +18,19 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+
+    "baseUrl": ".",
+    "paths": {
+      "@gemini-japanese/types": ["packages/types/index.ts"],
+      "@gemini-japanese/validation": ["packages/validation/index.ts"],
+      "@gemini-japanese/config": ["packages/config/index.ts"],
+      "@gemini-japanese/japanese": ["packages/japanese/index.ts"],
+      "@gemini-japanese/ai": ["packages/ai/index.ts"],
+      "@gemini-japanese/api-client": ["packages/api-client/index.ts"],
+      "@gemini-japanese/auth": ["packages/auth/index.ts"]
+    }
   },
-  "include": ["src"],
+  "include": ["src", "packages"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

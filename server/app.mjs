@@ -96,6 +96,10 @@ export function createApp({
     res.end(JSON.stringify(body));
   }
   function sessionToken(req) {
+    const authHeader = req.headers.authorization;
+    if (authHeader?.startsWith("Bearer ")) {
+      return authHeader.slice(7).trim();
+    }
     return (
       req.headers.cookie
         ?.split(";")
@@ -139,6 +143,7 @@ export function createApp({
       "Set-Cookie",
       `${cookieName}=${token}; ${cookieOptions}; Max-Age=${SESSION_SECONDS}`,
     );
+    return token;
   }
   async function readBody(req, limit = 1_000_000) {
     const chunks = [];
@@ -215,14 +220,14 @@ export function createApp({
                 throw new HttpError(409, "An account already uses this email.");
               throw error;
             }
-            startSession(req, res, user.id);
-            return json(res, 201, { user, recoveryCode });
+            const token = startSession(req, res, user.id);
+            return json(res, 201, { user, recoveryCode, token });
           }
           if (path.endsWith("/login")) {
             if (!(await verifyPassword(body.password, existing?.password_hash)))
               throw new HttpError(401, "Email or password is incorrect.");
-            startSession(req, res, existing.id);
-            return json(res, 200, { user: publicUser(existing) });
+            const token = startSession(req, res, existing.id);
+            return json(res, 200, { user: publicUser(existing), token });
           }
           if (!validRecoveryCode(body.recoveryCode, existing?.recovery_hash))
             throw new HttpError(401, "Email or recovery code is incorrect.");
@@ -256,8 +261,8 @@ export function createApp({
             db.exec("ROLLBACK");
             throw error;
           }
-          startSession(req, res, existing.id);
-          return json(res, 200, { user: publicUser(existing), recoveryCode });
+          const token = startSession(req, res, existing.id);
+          return json(res, 200, { user: publicUser(existing), recoveryCode, token });
         }
         if (path === "/api/auth/logout" && req.method === "POST") {
           const token = sessionToken(req);

@@ -1,0 +1,13 @@
+{
+  "name": "@gemini-japanese/ai",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "types": "index.ts",
+  "dependencies": {
+    "@gemini-japanese/types": "*",
+    "@gemini-japanese/validation": "*",
+    "@gemini-japanese/config": "*",
+    "@gemini-japanese/japanese": "*"
+  },
+  "type": "module"
+}

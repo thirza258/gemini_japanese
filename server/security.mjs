@@ -70,6 +70,17 @@ export function validRecoveryCode(code, expected) {
 }
 
 export function assertSameOrigin(req) {
+  // Mobile client or API bearer token requests do not rely on browser cookies
+  // and are immune to browser cross-site ambient credential CSRF
+  if (req.headers.authorization?.startsWith("Bearer ")) {
+    if (
+      !req.headers["content-type"]?.toLowerCase().startsWith("application/json")
+    ) {
+      throw new HttpError(415, "This request must contain JSON.");
+    }
+    return;
+  }
+
   let origin;
   try {
     origin = new URL(req.headers.origin);
