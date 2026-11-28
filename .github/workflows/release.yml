@@ -13,6 +13,9 @@ jobs:
   build-mobile:
     name: Build & Release Mobile App
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -25,8 +28,9 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          yes | sdkmanager --licenses || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Set up Node.js 20
         uses: actions/setup-node@v4
@@ -48,7 +52,7 @@ jobs:
       - name: Export cross-platform mobile bundles & assets
         run: |
           cd apps/mobile
-          npx expo export --output-dir dist
+          npx --yes expo export --output-dir dist
           TAG="${GITHUB_REF_NAME:-v1.0.0}"
           tar -czf "../../gemini-japanese-mobile-bundle-${TAG}.tar.gz" -C dist .
           echo "BUNDLE_ASSET=gemini-japanese-mobile-bundle-${TAG}.tar.gz" >> $GITHUB_ENV
@@ -56,16 +60,25 @@ jobs:
       - name: Prebuild native Android project
         run: |
           cd apps/mobile
-          npx expo prebuild --platform android --no-install
+          npx --yes expo prebuild --platform android --no-install
 
       - name: Build Android APK
+        env:
+          TERM: dumb
         run: |
           cd apps/mobile/android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
           TAG="${GITHUB_REF_NAME:-v1.0.0}"
-          cp app/build/outputs/apk/debug/app-debug.apk "../../../gemini-japanese-android-${TAG}.apk"
-          echo "APK_ASSET=gemini-japanese-android-${TAG}.apk" >> $GITHUB_ENV
+          APK_PATH=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -n "$APK_PATH" ]; then
+            echo "Found APK at $APK_PATH"
+            cp "$APK_PATH" "../../../gemini-japanese-android-${TAG}.apk"
+            echo "APK_ASSET=gemini-japanese-android-${TAG}.apk" >> $GITHUB_ENV
+          else
+            echo "Error: No APK found under app/build/outputs/apk" >&2
+            exit 1
+          fi
 
       - name: Trigger Cloud EAS Build (if EXPO_TOKEN configured)
         if: env.EXPO_TOKEN != ''
@@ -73,7 +86,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           cd apps/mobile
-          npx eas-cli build --platform all --non-interactive --no-wait || true
+          npx --yes eas-cli build --platform all --non-interactive --no-wait || true
 
       - name: Publish Mobile Release to GitHub
         env:
