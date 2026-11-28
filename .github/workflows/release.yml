@@ -32,22 +32,22 @@ jobs:
         run: |
           yes | sdkmanager --licenses || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: "22"
           cache: "npm"
 
       - name: Install root and shared packages dependencies
         run: npm install
 
-      - name: Run verification test suite
-        run: npm test
-
       - name: Install mobile application dependencies
         run: |
           cd apps/mobile
           npm install --legacy-peer-deps
+
+      - name: Run verification test suite
+        run: npm test
 
       - name: Export cross-platform mobile bundles & assets
         run: |
