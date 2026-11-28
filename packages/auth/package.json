@@ -4,8 +4,8 @@
   "main": "index.ts",
   "types": "index.ts",
   "dependencies": {
-    "@gemini-japanese/types": "*",
-    "@gemini-japanese/api-client": "*"
+    "@gemini-japanese/types": "file:../types",
+    "@gemini-japanese/api-client": "file:../api-client"
   },
   "type": "module"
 }

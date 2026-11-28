@@ -4,7 +4,7 @@
   "main": "index.ts",
   "types": "index.ts",
   "dependencies": {
-    "@gemini-japanese/types": "*"
+    "@gemini-japanese/types": "file:../types"
   },
   "type": "module"
 }

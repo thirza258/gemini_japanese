@@ -4,10 +4,10 @@
   "main": "index.ts",
   "types": "index.ts",
   "dependencies": {
-    "@gemini-japanese/types": "*",
-    "@gemini-japanese/validation": "*",
-    "@gemini-japanese/config": "*",
-    "@gemini-japanese/japanese": "*"
+    "@gemini-japanese/types": "file:../types",
+    "@gemini-japanese/validation": "file:../validation",
+    "@gemini-japanese/config": "file:../config",
+    "@gemini-japanese/japanese": "file:../japanese"
   },
   "type": "module"
 }

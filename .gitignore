@@ -26,3 +26,9 @@ dist-ssr
 
 # Local account database
 /data/
+
+# Mobile & Expo
+apps/mobile/android/
+apps/mobile/ios/
+.expo/
+apps/mobile/.expo/
