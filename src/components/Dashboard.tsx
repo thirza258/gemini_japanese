@@ -33,6 +33,15 @@ export function Dashboard({ progress, onNavigate, onLevelChange }: Props) {
     icon: IconName;
   }[] = [
     {
+      page: "exams",
+      symbol: "試",
+      title: "Examination Center",
+      description:
+        "Sit full-length JLPT mocks, JFT-Basic preparation and SSW sector simulations with server-timed attempts and evidence-based results.",
+      meta: "JLPT N5–N1 · JFT-Basic · SSW skills · readiness analytics",
+      icon: "target",
+    },
+    {
       page: "adaptive",
       symbol: "適",
       title: "Adaptive learning coach",

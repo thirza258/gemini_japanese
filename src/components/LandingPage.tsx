@@ -77,6 +77,14 @@ const practiceOptions: {
     label: "Reading room",
   },
   {
+    page: "exams",
+    symbol: "試",
+    title: "Face the real examination shape",
+    description:
+      "Take full-length JLPT mocks, independent JFT-Basic preparation and SSW skills simulations with server-timed attempts.",
+    label: "Examination Center",
+  },
+  {
     page: "translator",
     symbol: "訳",
     title: "Understand every part",

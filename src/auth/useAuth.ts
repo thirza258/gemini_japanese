@@ -5,6 +5,7 @@ import { setConnectionAccount } from "../utils/accountStorage";
 export interface AccountUser {
   id: string;
   email: string;
+  role?: "student" | "admin";
 }
 interface AuthResult {
   user: AccountUser;

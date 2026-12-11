@@ -28,6 +28,22 @@ The collections are curated practice sets, **not a complete exam syllabus**. Lev
 
 Course content is independently authored. Practical goals draw on the Can-do approach described in [Irodori](https://www.irodori.jpf.go.jp/en/about.html) and [JF Japanese e-Learning Minato](https://minato-jf.jp/). JF/CEFR and JLPT levels are different frameworks, with no one-to-one equivalence implied. Courses link to official resources for further study, recorded audio, and exam question formats. Kana recall streaks belong to the current practice round; individual attempts and course completion use the existing guest/account progress system.
 
+## Examination Center
+
+The repository also includes a shared examination platform for formal Japanese qualifications.
+
+- **JLPT N5–N1:** full-length simulations with official section timings (N5 20/40/30, N4 25/55/35, N3 30/70/40, N2 105/50, N1 110/55) and simulated sectional scoring. N1–N3 use three 60-point scoring sections with 19-point minimums; N4–N5 use Language Knowledge & Reading 120 (minimum 38) and Listening 60 (minimum 19). A high total still fails if a sectional minimum is missed.
+- **JFT-Basic:** an independent computer-based preparation track for practical everyday and workplace Japanese. It is not treated as a JLPT N4 mock.
+- **SSW Type 1 and Type 2 practice:** a configurable 16-field registry with sector competencies, technical terminology, safety scenarios and supervisor listening. Language requirements and notes are stored per field, including the higher N3 guidance for automobile transportation and railway roles.
+- **Shared engine:** persistent attempts, server-authoritative section and overall timers, automatic saving with retry, refresh/restart recovery, section locking, flagging, passages, audio, idempotent submission, question snapshots, versioned results, readiness analytics, achievements and personalised study plans.
+- **Modes:** full mock, section practice, topic practice, timed/untimed practice, adaptive, diagnostic, review, daily and weekly challenges.
+- **AI:** explanations in English, Indonesian or Japanese after submission; graded answers remain deterministic. The admin pipeline can generate draft questions, but drafts require human approval before entering a published examination.
+- **Admin:** question authoring, review status, version history, audit logs, blueprint editing, reading passage authoring, AI draft generation and content-quality checks. Administrator access is configured with `ADMIN_EMAILS`.
+
+The seeded bank contains 558 independently authored items: 200 JLPT vocabulary, 101 grammar, 30 reading, 50 listening, 32 JFT-Basic and 145 SSW items. This is enough for full-length practice at every level and field, but it does not claim to be the PRD's 12,500-item long-term target. JLPT scores are simulated, not official scaled scores. Listening uses reviewed recording URLs when an administrator attaches one; otherwise the browser synthesizes the Japanese script, and the UI labels that clearly.
+
+Detailed architecture, source registry and limitations: [`docs/examinations.md`](docs/examinations.md).
+
 ## Local development
 
 Use **Node.js 24 or newer**.
@@ -42,10 +58,13 @@ Open the local URL printed by Vite. The command starts both Vite and the account
 Guest practice resets on refresh or sign-in. A new signed-in session loads that account’s saved work. Signing out clears its data from the interface. Theme preference is the only setting persisted for anonymous visitors.
 
 ```sh
-npm test       # Authentication, persistence, courses, kana scheduling, curriculum, and translator checks
+npm test       # Authentication, persistence, courses, examinations, kana scheduling, curriculum, and translator checks
 npm run lint
 npm run build
+npm run exam:migrate   # inspect examination schema/content counts
 ```
+
+`npm run exam:migrate -- --down --yes` removes the examination tables and their attempts/results. It does not touch accounts or learning profiles.
 
 ## Account storage and recovery
 
@@ -76,6 +95,8 @@ The Compose configuration exposes a local HTTP preview on port 5175 and keeps th
 The Node API provides the OpenRouter proxy in development and production:
 
 - `OPENROUTER_API_KEY`: optional server-side key, read from the environment or `.env`. It is never included in the frontend bundle.
+- `GEMINI_API_KEY`: optional preferred provider for examination AI explanations and draft authoring; `GEMINI_MODEL` overrides the model.
+- `ADMIN_EMAILS`: comma-separated account emails that receive the administrator role for the examination workspace.
 - `VITE_OPENROUTER_ENDPOINT`: endpoint override; defaults to `/api/openrouter/chat/completions`.
 - `VITE_OPENROUTER_MODEL`: model ID override; the repository's existing default is retained.
 
@@ -89,6 +110,9 @@ Users can configure a custom endpoint, model ID, or personal key in **Translator
 - `src/data/kanjiBuilder.ts`: construction courses, components, arrangements, and hints.
 - `src/hooks/useStudy.ts` and `src/data/studySession.ts`: temporary guest sessions, account loading, and serialized saving.
 - `src/auth/`: session state and authenticated API requests.
+- `src/features/examinations/`: examination dashboard, catalogues, timed session, results, analytics, study plan and admin workspace.
+- `server/exams/`: examination schema, blueprints, question bank, assembly/grading engine, AI tutor and admin services.
+- `docs/examinations.md`: examination architecture, source registry and content limitations.
 - `server/`: HTTP API, password and session handling, validation, and SQLite storage.
 - `src/components/`: individual study activities and shared accessible controls.
 - `src/index.css`: theme tokens, layouts, mobile styles, and reduced-motion support.

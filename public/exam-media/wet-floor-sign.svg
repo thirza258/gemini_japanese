@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-labelledby="title desc">
+  <title id="title">Wet floor warning sign</title>
+  <desc id="desc">A yellow folding sign with a slipping-person pictogram beside a wet floor.</desc>
+  <rect width="360" height="220" fill="#f8f5f5"/>
+  <rect x="44" y="34" width="180" height="152" rx="8" fill="#f4c430" stroke="#5b4500" stroke-width="3"/>
+  <path d="M118 62 138 74 126 80l-18-10z" fill="none" stroke="#171717" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M126 84c-7 8-10 17-9 28m14-24 25 13m-35 9 22-8 15 20" fill="none" stroke="#171717" stroke-width="7" stroke-linecap="round"/>
+  <path d="M112 145h44" stroke="#171717" stroke-width="5" stroke-linecap="round"/>
+  <text x="249" y="90" text-anchor="middle" fill="#171717" font-family="sans-serif" font-size="16" font-weight="700">CAUTION</text>
+  <text x="249" y="114" text-anchor="middle" fill="#171717" font-family="sans-serif" font-size="13">WET FLOOR</text>
+  <path d="M222 140c8-4 16-4 24 0s16 4 24 0 16-4 24 0M222 154c8-4 16-4 24 0s16 4 24 0 16-4 24 0M222 168c8-4 16-4 24 0s16 4 24 0 16-4 24 0" fill="none" stroke="#4f7ca8" stroke-width="3" stroke-linecap="round"/>
+</svg>

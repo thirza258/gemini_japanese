@@ -18,6 +18,10 @@ const server = createApp({
     : production,
   staticDirectory: production ? resolve("dist") : null,
   openRouterKey: process.env.OPENROUTER_API_KEY || "",
+  geminiKey: process.env.GEMINI_API_KEY || "",
+  geminiModel: process.env.GEMINI_MODEL || "",
+  openRouterModel: process.env.OPENROUTER_MODEL || "",
+  adminEmails: (process.env.ADMIN_EMAILS || "").split(","),
   trustProxy: process.env.TRUST_PROXY === "true",
 });
 server.listen(port, host, () =>

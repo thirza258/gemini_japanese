@@ -9,7 +9,17 @@ export type StudyModule =
   | "reading"
   | "adaptive"
   | "tutor";
-export type Page = "dashboard" | StudyModule | "translator" | "progress";
+export type Page =
+  | "dashboard"
+  | StudyModule
+  | "translator"
+  | "progress"
+  | "exams"
+  | "jlpt"
+  | "ssw"
+  | "jft"
+  | "analytics"
+  | "admin";
 
 export const LEVEL_DETAILS: Record<
   Level,

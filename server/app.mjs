@@ -16,6 +16,8 @@ import {
   verifyPassword,
 } from "./security.mjs";
 import { validateLearningData } from "./validation.mjs";
+import { createExaminationApi } from "./exams/routes.mjs";
+import { expireAttempts } from "./exams/engine.mjs";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const MIME = {
@@ -78,6 +80,10 @@ export function createApp({
   secureCookies = false,
   staticDirectory = null,
   openRouterKey = "",
+  geminiKey = "",
+  geminiModel = "",
+  openRouterModel = "",
+  adminEmails = [],
   trustProxy = false,
   authLimit = 20,
 } = {}) {
@@ -85,7 +91,18 @@ export function createApp({
   const rateLimit = createRateLimiter();
   const cookieName = secureCookies ? "__Host-gemini_session" : "gemini_session";
   const cookieOptions = `Path=/; HttpOnly; SameSite=Lax${secureCookies ? "; Secure" : ""}`;
-  const publicUser = (user) => ({ id: user.id, email: user.email });
+  const adminEmailSet = new Set(
+    adminEmails
+      .flatMap((value) => String(value).split(","))
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const isAdminEmail = (email) => adminEmailSet.has(String(email).toLowerCase());
+  const publicUser = (user) => ({
+    id: user.id,
+    email: user.email,
+    role: user.role || "student",
+  });
 
   function json(res, status, body) {
     res.writeHead(status, {
@@ -111,13 +128,24 @@ export function createApp({
   function currentUser(req) {
     const token = sessionToken(req);
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
-    return (
+    const user =
       db
         .prepare(
-          "SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?",
+          "SELECT users.id, users.email, users.role FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?",
         )
-        .get(tokenHash(token), Date.now()) || null
-    );
+        .get(tokenHash(token), Date.now()) || null;
+    if (user) {
+      const expectedRole = isAdminEmail(user.email) ? "admin" : "student";
+      if (user.role !== expectedRole) {
+        db.prepare("UPDATE users SET role = ?, updated_at = ? WHERE id = ?").run(
+          expectedRole,
+          Date.now(),
+          user.id,
+        );
+        user.role = expectedRole;
+      }
+    }
+    return user;
   }
   function requireUser(req) {
     const user = currentUser(req);
@@ -160,6 +188,19 @@ export function createApp({
     }
   }
 
+  const examApi = createExaminationApi({
+    db,
+    json,
+    readBody,
+    rateLimit,
+    currentUser,
+    requireUser,
+    geminiKey,
+    geminiModel,
+    openRouterKey,
+    openRouterModel,
+  });
+
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
@@ -176,6 +217,10 @@ export function createApp({
           return json(res, 200, { status: "ok" });
         if (path === "/api/auth/session" && req.method === "GET")
           return json(res, 200, { user: currentUser(req) });
+
+        if (path.startsWith("/api/exams")) {
+          if (await examApi.handle(req, res, url)) return;
+        }
 
         if (
           [
@@ -200,16 +245,21 @@ export function createApp({
                 409,
                 "An account already uses this email. Sign in or use your recovery code.",
               );
-            const user = { id: randomUUID(), email };
+            const user = {
+              id: randomUUID(),
+              email,
+              role: isAdminEmail(email) ? "admin" : "student",
+            };
             const recoveryCode = newToken();
             try {
               db.prepare(
-                "INSERT INTO users (id, email, password_hash, recovery_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO users (id, email, password_hash, recovery_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
               ).run(
                 user.id,
                 email,
                 passwordHash,
                 tokenHash(recoveryCode),
+                user.role,
                 Date.now(),
               );
             } catch (error) {
@@ -468,16 +518,31 @@ export function createApp({
       res.end(req.method === "HEAD" ? undefined : content);
     } catch (error) {
       if (res.headersSent) return res.end();
-      json(res, error instanceof HttpError ? error.status : 500, {
-        error:
-          error instanceof HttpError
+      if (!(error instanceof HttpError) && !Number.isInteger(error?.status))
+        console.error("Unhandled API error:", error);
+      const status =
+        error instanceof HttpError
+          ? error.status
+          : Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599
+            ? error.status
+            : 500;
+      const message =
+        error instanceof HttpError || (status >= 400 && status < 500)
+          ? error.message
+          : status === 503
             ? error.message
-            : "The request could not be completed. Please try again.",
-      });
+            : "The request could not be completed. Please try again.";
+      json(res, status, { error: message });
     }
   });
   server.requestTimeout = 65_000;
   server.headersTimeout = 15_000;
-  server.on("close", () => db.close());
+  // Server-authoritative expiry also applies when no browser is connected.
+  const expiryTimer = setInterval(() => expireAttempts(db), 30_000);
+  expiryTimer.unref();
+  server.on("close", () => {
+    clearInterval(expiryTimer);
+    db.close();
+  });
   return server;
 }

@@ -1,5 +1,5 @@
 import { LegalPage } from "./components/LegalPage";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Dashboard } from "./components/Dashboard";
 import { LandingPage } from "./components/LandingPage";
 import { KanjiPractice } from "./components/KanjiPractice";
@@ -14,6 +14,13 @@ import { AdaptiveHub } from "./components/AdaptiveHub";
 import { AiTutor } from "./components/AiTutor";
 import { ApiKeyModal } from "./components/ApiKeyModal";
 import { AccountButton, Icon, type IconName } from "./components/StudyUI";
+import type { ExamRoute } from "./features/examinations/ExaminationCenter";
+
+const ExaminationCenter = lazy(() =>
+  import("./features/examinations/ExaminationCenter").then((module) => ({
+    default: module.ExaminationCenter,
+  })),
+);
 import {
   LEVELS,
   LEVEL_DETAILS,
@@ -44,13 +51,24 @@ const navigation: {
   { page: "particles", label: "Particles & grammar", icon: "grammar" },
   { page: "kana", label: "Hiragana & katakana", icon: "book", glyph: "あ" },
   { page: "reading", label: "Reading room", icon: "book" },
+  { page: "exams", label: "Examination Center", icon: "target" },
+  { page: "jlpt", label: "JLPT preparation", icon: "book" },
+  { page: "ssw", label: "SSW preparation", icon: "grammar" },
+  { page: "jft", label: "JFT-Basic", icon: "cards" },
+  { page: "analytics", label: "Exam analytics", icon: "chart" },
+  { page: "admin", label: "Exam administration", icon: "settings" },
   { page: "translator", label: "Detailed translator", icon: "translate" },
   { page: "progress", label: "Your progress", icon: "chart" },
 ];
 type AppPage = Page | "landing" | "privacy" | "terms";
 
-function parseRoute(): { page: AppPage; level?: Level } {
-  if (typeof window === "undefined") return { page: "landing" };
+function parseRoute(): {
+  page: AppPage;
+  level?: Level;
+  examRoute: ExamRoute | null;
+} {
+  if (typeof window === "undefined")
+    return { page: "landing", examRoute: null };
 
   const hashRaw = window.location.hash.replace(/^#\/?/, "");
   const [hashPath, hashQuery] = hashRaw.split("?");
@@ -59,29 +77,32 @@ function parseRoute(): { page: AppPage; level?: Level } {
   const pathRaw = window.location.pathname.replace(/^\/+|\/+$/g, "");
   const [pathOnly] = pathRaw.split("?");
   const pathSegments = pathOnly.split("/").filter(Boolean);
+  const segments = hashSegments.length ? hashSegments : pathSegments;
 
   let page: AppPage = "landing";
   let targetLevelStr: string | undefined;
+  let examRoute: ExamRoute | null = null;
 
-  if (hashSegments.length > 0) {
-    const first = hashSegments[0].toLowerCase();
+  if (segments.length > 0) {
+    const first = segments[0].toLowerCase();
     const match = navigation.find((item) => item.page === first);
     if (match) {
       page = match.page;
-      if (hashSegments[1]) targetLevelStr = hashSegments[1];
-    } else if (first === "landing") {
-      page = "landing";
-    } else if (first === "privacy") {
-      page = "privacy";
-    } else if (first === "terms") {
-      page = "terms";
-    }
-  } else if (pathSegments.length > 0) {
-    const first = pathSegments[0].toLowerCase();
-    const match = navigation.find((item) => item.page === first);
-    if (match) {
-      page = match.page;
-      if (pathSegments[1]) targetLevelStr = pathSegments[1];
+      if (page === "exams") {
+        const subview = segments[1]?.toLowerCase();
+        if (subview === "attempt" || subview === "results") {
+          if (segments[2]) {
+            examRoute = {
+              view: subview,
+              id: decodeURIComponent(segments[2]),
+            };
+          }
+        } else if (subview === "plan") {
+          examRoute = { view: "plan" };
+        }
+      } else if (segments[1]) {
+        targetLevelStr = segments[1];
+      }
     } else if (first === "landing") {
       page = "landing";
     } else if (first === "privacy") {
@@ -105,7 +126,7 @@ function parseRoute(): { page: AppPage; level?: Level } {
     }
   }
 
-  return { page, level };
+  return { page, level, examRoute };
 }
 
 function readPage(): AppPage {
@@ -139,6 +160,9 @@ function App() {
     retrySave,
   } = useStudy(account.user?.id || null);
   const [page, setPage] = useState(readPage);
+  const [examRoute, setExamRoute] = useState<ExamRoute | null>(
+    () => parseRoute().examRoute,
+  );
   const [theme, setTheme] = useState(initialTheme);
   const [tutorConcept, setTutorConcept] = useState<string>("〜わけではない");
 
@@ -150,7 +174,14 @@ function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const stats = getStudyStats(progress);
-  const activeLabel = navigation.find((item) => item.page === page)?.label;
+  const activeLabel =
+    examRoute?.view === "attempt"
+      ? "Examination in progress"
+      : examRoute?.view === "results"
+        ? "Examination result"
+        : examRoute?.view === "plan"
+          ? "Study plan"
+          : navigation.find((item) => item.page === page)?.label;
   const currentLevel = useRef(progress.level);
   currentLevel.current = progress.level;
   const syncLevel = useRef(setLevel);
@@ -173,6 +204,7 @@ function App() {
     const onRoute = () => {
       const current = parseRoute();
       setPage(current.page);
+      setExamRoute(current.examRoute);
       if (current.level && current.level !== currentLevel.current) {
         syncLevel.current(current.level);
       }
@@ -250,8 +282,34 @@ function App() {
       }
     }
     setPage(next);
+    setExamRoute(null);
     setMenuOpen(false);
     window.scrollTo({ top: 0 });
+  }
+  function navigateExam(view: string, id?: string) {
+    let nextPage: AppPage = "exams";
+    let nextRoute: ExamRoute | null = null;
+    let hash = "exams";
+    if (view === "attempt" || view === "results") {
+      if (!id) return;
+      nextRoute = { view, id };
+      hash = `exams/${view}/${encodeURIComponent(id)}`;
+    } else if (view === "plan") {
+      nextRoute = { view: "plan" };
+      hash = "exams/plan";
+    } else if (["jlpt", "ssw", "jft", "analytics", "exams"].includes(view)) {
+      nextPage = view as AppPage;
+      hash = view;
+    } else {
+      nextRoute = { view };
+      hash = `exams/${view}`;
+    }
+    setPage(nextPage);
+    setExamRoute(nextRoute);
+    setMenuOpen(false);
+    window.location.hash = hash;
+    window.scrollTo({ top: 0 });
+    main.current?.focus({ preventScroll: true });
   }
   function openAccount() {
     setMenuOpen(false);
@@ -342,7 +400,12 @@ function App() {
           </a>
           <div className="sidebar-section-label">YOUR WORKSPACE</div>
           <nav aria-label="Main navigation">
-            {navigation.map((item) => (
+            {navigation
+              .filter(
+                (item) =>
+                  item.page !== "admin" || account.user?.role === "admin",
+              )
+              .map((item) => (
               <a
                 key={item.page}
                 href={`#${item.page}`}
@@ -363,6 +426,9 @@ function App() {
                 <span>{item.label}</span>
                 {item.page === "courses" && (
                   <span className="nav-new">NEW</span>
+                )}
+                {item.page === "exams" && (
+                  <span className="nav-new">EXAM</span>
                 )}
               </a>
             ))}
@@ -546,6 +612,34 @@ function App() {
                 learned={progress.learned}
                 onRecord={record}
               />
+            )}
+            {(page === "exams" ||
+              page === "jlpt" ||
+              page === "ssw" ||
+              page === "jft" ||
+              page === "analytics" ||
+              page === "admin") && (
+              <Suspense
+                fallback={
+                  <div
+                    role="status"
+                    style={{ padding: "24px", color: "var(--muted)" }}
+                  >
+                    Opening the Examination Center…
+                  </div>
+                }
+              >
+                <ExaminationCenter
+                  page={page}
+                  examRoute={examRoute}
+                  signedIn={Boolean(account.user)}
+                  isAdmin={account.user?.role === "admin"}
+                  level={progress.level}
+                  onOpenAccount={openAccount}
+                  onNavigateExam={navigateExam}
+                  onLevelChange={setLevel}
+                />
+              </Suspense>
             )}
             {page === "translator" && (
               <InteractiveTranslator

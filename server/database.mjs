@@ -1,6 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { chmodSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { migrateExamDatabase } from "./exams/schema.mjs";
+import { seedExaminationContent } from "./exams/seed.mjs";
 
 export function openDatabase(filename) {
   if (filename !== ":memory:")
@@ -30,5 +32,7 @@ export function openDatabase(filename) {
       updated_at INTEGER NOT NULL
     ) STRICT;
   `);
+  migrateExamDatabase(db);
+  seedExaminationContent(db);
   return db;
 }

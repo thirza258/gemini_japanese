@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-labelledby="title desc">
+  <title id="title">Fire exit sign</title>
+  <desc id="desc">A green emergency exit sign showing a person running toward a door.</desc>
+  <rect width="360" height="220" fill="#f8f5f5"/>
+  <rect x="38" y="58" width="284" height="104" rx="10" fill="#0b7a44"/>
+  <circle cx="128" cy="88" r="10" fill="#ffffff"/>
+  <path d="M126 100c-2 12-9 18-22 23m26-17 25 2m-33 10 22 4 10 24m-30-28-9 22" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M196 82h54v56h-54z" fill="none" stroke="#ffffff" stroke-width="6"/>
+  <path d="M208 110h30m-10-11 11 11-11 11" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="180" y="190" text-anchor="middle" fill="#0b7a44" font-family="sans-serif" font-size="14" font-weight="700">EMERGENCY EXIT</text>
+</svg>
