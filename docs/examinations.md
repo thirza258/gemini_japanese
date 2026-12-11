@@ -88,11 +88,11 @@ This means the formal mock bank currently relies on synthesized audio rather tha
 
 After submission, the result page can request an AI explanation in English, Indonesian or Japanese. The server only accepts the request for a submitted attempt owned by the current user, caches explanations, and never uses the model to grade objective questions.
 
-Configure one of:
+Configure:
 
-- `GEMINI_API_KEY` (preferred; optional `GEMINI_MODEL`).
-- `OPENROUTER_API_KEY` server-side proxy.
-- A user's OpenRouter key stored in Translator settings.
+- `OPENROUTER_API_KEY` — preferred. The server tries the configured `OPENROUTER_MODEL` first (if any), then rotates through shuffled OpenRouter free models. `OPENROUTER_MAX_MODEL_ATTEMPTS` defaults to 3 and `OPENROUTER_ATTEMPT_TIMEOUT_MS` to 18 seconds.
+- A user's OpenRouter key stored in Translator settings is used if no server key is present.
+- `GEMINI_API_KEY` is only a last-resort fallback when OpenRouter fails and a Gemini key exists.
 
 AI-generated questions are created only through the admin pipeline and remain drafts.
 

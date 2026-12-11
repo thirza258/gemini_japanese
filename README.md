@@ -94,8 +94,9 @@ The Compose configuration exposes a local HTTP preview on port 5175 and keeps th
 
 The Node API provides the OpenRouter proxy in development and production:
 
-- `OPENROUTER_API_KEY`: optional server-side key, read from the environment or `.env`. It is never included in the frontend bundle.
-- `GEMINI_API_KEY`: optional preferred provider for examination AI explanations and draft authoring; `GEMINI_MODEL` overrides the model.
+- `OPENROUTER_API_KEY`: server-side key for examination AI and the translator proxy. Examination explanations and draft authoring use it first, rotating through shuffled free models. It is never included in the frontend bundle.
+- `OPENROUTER_MODEL`: optional preferred model. If unset, the server starts with a shuffled free model. `OPENROUTER_MAX_MODEL_ATTEMPTS` and `OPENROUTER_ATTEMPT_TIMEOUT_MS` tune the rotation.
+- `GEMINI_API_KEY`: optional last-resort fallback if OpenRouter cannot complete a request; `GEMINI_MODEL` overrides the model.
 - `ADMIN_EMAILS`: comma-separated account emails that receive the administrator role for the examination workspace.
 - `VITE_OPENROUTER_ENDPOINT`: endpoint override; defaults to `/api/openrouter/chat/completions`.
 - `VITE_OPENROUTER_MODEL`: model ID override; the repository's existing default is retained.

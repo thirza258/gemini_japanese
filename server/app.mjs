@@ -18,6 +18,7 @@ import {
 import { validateLearningData } from "./validation.mjs";
 import { createExaminationApi } from "./exams/routes.mjs";
 import { expireAttempts } from "./exams/engine.mjs";
+import { getShuffledFreeModels, isCreditExhausted } from "./openrouter-free-models.mjs";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const MIME = {
@@ -34,46 +35,6 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
 };
-
-const DEFAULT_FREE_MODELS = [
-  "openrouter/free",
-  "google/gemma-4-26b-a4b-it:free",
-  "google/gemma-4-31b-it:free",
-  "nvidia/nemotron-3.5-lightning:free",
-  "nvidia/nemotron-3.5-super-vl:free",
-  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-  "nvidia/nemotron-3-ultra-550b-a55b:free",
-  "cohere/north-mini-code:free",
-  "liquid/lfm-2.5-2.6b:free",
-  "recursive/flint-v1.0:free",
-  "dots-studio/dots-3-note-preview:free",
-];
-
-function getShuffledFreeModels(excludeModel) {
-  const models = DEFAULT_FREE_MODELS.filter((m) => m !== excludeModel);
-  for (let i = models.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [models[i], models[j]] = [models[j], models[i]];
-  }
-  return models;
-}
-
-function isCreditExhausted(status, text) {
-  if (status === 402) return true;
-  if (!text) return false;
-  const lower = String(text).toLowerCase();
-  return (
-    lower.includes("402") ||
-    lower.includes("insufficient credit") ||
-    lower.includes("payment required") ||
-    lower.includes("credit limit") ||
-    lower.includes("credits is over") ||
-    lower.includes("credits are over") ||
-    lower.includes("out of credits") ||
-    lower.includes("balance is too low") ||
-    lower.includes("quota")
-  );
-}
 
 export function createApp({
   databasePath = "data/gemini-japanese.sqlite",

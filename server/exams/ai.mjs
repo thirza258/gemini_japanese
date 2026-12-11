@@ -4,11 +4,12 @@
  * generated questions enter the bank as drafts requiring human review.
  */
 import { z } from "zod";
+import { getOpenRouterModelCandidates } from "../openrouter-free-models.mjs";
 
 const ExplanationSchema = z.object({
   summary: z.string().min(1),
   why_correct: z.string().min(1),
-  why_others: z.array(z.string()).min(1).max(4),
+  why_others: z.array(z.string()).max(4).default([]),
   grammar: z.string().default(""),
   vocabulary: z.array(z.string()).default([]),
   example: z.string().default(""),
@@ -28,10 +29,229 @@ const DraftQuestionSchema = z.object({
 const MODEL_JSON_NOTE =
   "Return only valid JSON. Do not wrap it in markdown fences or commentary.";
 
+function normalizeDraftQuestion(raw, fallbackTopic) {
+  const source =
+    raw && typeof raw === "object" && raw.question && typeof raw.question === "object"
+      ? raw.question
+      : raw;
+  const optionsRaw = findModelValue(source, [
+    "options",
+    "choices",
+    "answers",
+    "answer_options",
+    "answerOptions",
+  ]);
+  const options = Array.isArray(optionsRaw)
+    ? optionsRaw.map(textValue).filter(Boolean).slice(0, 4)
+    : [];
+  const correctRaw = findModelValue(source, [
+    "correct_option",
+    "correctOption",
+    "correct_index",
+    "correctIndex",
+    "answer_index",
+    "answerIndex",
+    "correct_answer",
+    "correctAnswer",
+    "correct",
+  ]);
+  let correctOption = Number(correctRaw);
+  if (!Number.isInteger(correctOption) && typeof correctRaw === "string") {
+    const byLabel = options.findIndex((option) => option === correctRaw.trim());
+    if (byLabel >= 0) correctOption = byLabel;
+  }
+  if (!Number.isInteger(correctOption) || correctOption < 0 || correctOption > 3) {
+    const letter = typeof correctRaw === "string" ? correctRaw.trim().toUpperCase() : "";
+    if (/^[A-D]$/.test(letter)) correctOption = letter.charCodeAt(0) - 65;
+  }
+  const difficultyRaw = String(
+    textValue(
+      findModelValue(source, ["difficulty", "level", "difficulty_level"]),
+    ) || "medium",
+  ).toLowerCase();
+  return {
+    prompt: textValue(
+      findModelValue(source, [
+        "prompt",
+        "question",
+        "question_text",
+        "questionText",
+        "text",
+      ]),
+    ),
+    options,
+    correct_option: Number.isInteger(correctOption) ? correctOption : -1,
+    explanation: textValue(
+      findModelValue(source, [
+        "explanation",
+        "answer_explanation",
+        "answerExplanation",
+        "rationale",
+        "reason",
+      ]),
+    ),
+    topic:
+      textValue(findModelValue(source, ["topic", "category", "skill"])) ||
+      fallbackTopic ||
+      "general",
+    difficulty: ["easy", "medium", "hard"].includes(difficultyRaw)
+      ? difficultyRaw
+      : "medium",
+    audio_script:
+      textValue(
+        findModelValue(source, [
+          "audio_script",
+          "audioScript",
+          "listening_script",
+          "listeningScript",
+        ]),
+      ) || null,
+  };
+}
+
 function languageName(language) {
   if (language === "id") return "Indonesian";
   if (language === "ja") return "Japanese";
   return "English";
+}
+
+function normalizedKey(value) {
+  return String(value).toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function findModelValue(value, aliases, depth = 0) {
+  if (!value || typeof value !== "object" || depth > 4) return undefined;
+  const wanted = new Set(aliases.map(normalizedKey));
+  for (const [key, entry] of Object.entries(value)) {
+    if (wanted.has(normalizedKey(key)) && entry !== undefined && entry !== null)
+      return entry;
+  }
+  for (const entry of Object.values(value)) {
+    if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+      const nested = findModelValue(entry, aliases, depth + 1);
+      if (nested !== undefined) return nested;
+    }
+  }
+  return undefined;
+}
+
+function textValue(value) {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean")
+    return String(value);
+  if (Array.isArray(value))
+    return value.map(textValue).filter(Boolean).join(" ");
+  if (value && typeof value === "object") {
+    for (const key of ["text", "explanation", "reason", "description", "value"]) {
+      if (typeof value[key] === "string" && value[key].trim())
+        return value[key].trim();
+    }
+  }
+  return "";
+}
+
+function listValue(value) {
+  if (Array.isArray(value)) return value.map(textValue).filter(Boolean);
+  if (typeof value === "string" && value.trim()) {
+    return value
+      .split(/\n|;\s*/)
+      .map((item) => item.replace(/^[-*\d.\s]+/, "").trim())
+      .filter(Boolean);
+  }
+  if (value && typeof value === "object") {
+    return Object.entries(value).map(([key, entry]) => {
+      const text = textValue(entry);
+      return text ? `${key}: ${text}` : "";
+    }).filter(Boolean);
+  }
+  return [];
+}
+
+function normalizeExplanation(raw, question) {
+  const source =
+    raw && typeof raw === "object" && raw.explanation && typeof raw.explanation === "object"
+      ? raw.explanation
+      : raw;
+  const direct = typeof source === "string" ? source : "";
+  const whyCorrect =
+    textValue(
+      findModelValue(source, [
+        "why_correct",
+        "whyCorrect",
+        "why_the_correct_answer",
+        "correct_answer_explanation",
+        "correctExplanation",
+        "correct_reason",
+        "correctReason",
+        "why",
+      ]),
+    ) || question.explanation || direct;
+  const summary =
+    textValue(
+      findModelValue(source, [
+        "summary",
+        "overview",
+        "answer_summary",
+        "conclusion",
+        "short_explanation",
+      ]),
+    ) ||
+    whyCorrect.slice(0, 220) ||
+    "See the explanation below.";
+  const whyOthers = listValue(
+    findModelValue(source, [
+      "why_others",
+      "whyOthers",
+      "why_other_options",
+      "why_incorrect",
+      "whyIncorrect",
+      "incorrect_answers",
+      "incorrectAnswers",
+      "distractors",
+    ]),
+  ).slice(0, 4);
+  return {
+    summary,
+    why_correct: whyCorrect || question.explanation || "Review the correct option in context.",
+    why_others: whyOthers,
+    grammar: textValue(
+      findModelValue(source, [
+        "grammar",
+        "grammar_rule",
+        "grammarRule",
+        "usage",
+        "rule",
+      ]),
+    ),
+    vocabulary: listValue(
+      findModelValue(source, [
+        "vocabulary",
+        "vocab",
+        "words",
+        "key_vocabulary",
+        "keyVocabulary",
+      ]),
+    ).slice(0, 8),
+    example: textValue(
+      findModelValue(source, [
+        "example",
+        "example_sentence",
+        "exampleSentence",
+        "example_jp",
+        "exampleJp",
+      ]),
+    ),
+    next_step: textValue(
+      findModelValue(source, [
+        "next_step",
+        "nextStep",
+        "study_tip",
+        "studyTip",
+        "recommendation",
+        "advice",
+      ]),
+    ),
+  };
 }
 
 async function callGemini({ apiKey, model, system, prompt, signal }) {
@@ -54,85 +274,185 @@ async function callGemini({ apiKey, model, system, prompt, signal }) {
   };
 }
 
-async function callOpenRouter({ authorization, model, system, prompt, signal }) {
+async function callOpenRouterModel({
+  authorization,
+  model,
+  system,
+  prompt,
+}) {
   const endpoint =
     process.env.OPENROUTER_ENDPOINT ||
     "https://openrouter.ai/api/v1/chat/completions";
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: authorization,
-      "HTTP-Referer": "https://hira.nevatal.id",
-      "X-OpenRouter-Title": "Gemini Japanese Examinations",
-    },
-    body: JSON.stringify({
-      model: model || process.env.OPENROUTER_MODEL || "google/gemini-2.5-flash",
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: prompt },
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.2,
-      max_tokens: 1600,
-    }),
-    signal,
-  });
+  const attemptTimeout = Math.min(
+    30_000,
+    Math.max(
+      5_000,
+      Number(process.env.OPENROUTER_ATTEMPT_TIMEOUT_MS) || 18_000,
+    ),
+  );
+  const signal = AbortSignal.timeout(attemptTimeout);
+  const request = (useJsonFormat) =>
+    fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: authorization,
+        "HTTP-Referer": "https://hira.nevatal.id",
+        "X-OpenRouter-Title": "Gemini Japanese Examinations",
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: prompt },
+        ],
+        ...(useJsonFormat ? { response_format: { type: "json_object" } } : {}),
+        temperature: 0.2,
+        max_tokens: 1600,
+      }),
+      signal,
+    });
+
+  let response = await request(true);
+  let detail = "";
   if (!response.ok) {
-    const message = await response.text().catch(() => "");
+    detail = await response.text().catch(() => "");
+    // Some free models reject response_format even though they can return
+    // JSON when the prompt asks for it.
+    if (
+      (response.status === 400 || response.status === 422) &&
+      /response[_ ]format|json/i.test(detail)
+    ) {
+      response = await request(false);
+      detail = response.ok ? "" : await response.text().catch(() => "");
+    }
+  }
+  if (!response.ok) {
     throw Object.assign(
       new Error(
-        response.status === 402 || response.status === 401
-          ? "The configured AI provider rejected the request. Check the API key or credits."
-          : "The AI provider could not complete this explanation.",
+        response.status === 401 || response.status === 403
+          ? "OpenRouter rejected the API key."
+          : response.status === 402
+            ? "OpenRouter reported an exhausted credit balance."
+            : "This OpenRouter model could not complete the request.",
       ),
-      { status: 502, detail: message.slice(0, 300) },
+      {
+        status: 503,
+        statusCode: response.status,
+        model,
+        detail: detail.slice(0, 300),
+      },
     );
   }
   const data = await response.json();
-  return {
-    text: data?.choices?.[0]?.message?.content || "",
-    provider: "openrouter",
-  };
+  const text = data?.choices?.[0]?.message?.content || "";
+  if (!text)
+    throw Object.assign(
+      new Error("The OpenRouter model returned an empty response."),
+      { status: 503, model },
+    );
+  return { text, provider: "openrouter", model };
+}
+
+async function callOpenRouterWithRotation({
+  authorization,
+  configuredModel,
+  system,
+  prompt,
+}) {
+  const candidates = getOpenRouterModelCandidates(configuredModel);
+  const attempts = Math.min(
+    candidates.length,
+    Math.min(
+      8,
+      Math.max(1, Number(process.env.OPENROUTER_MAX_MODEL_ATTEMPTS) || 3),
+    ),
+  );
+  const failures = [];
+  for (const model of candidates.slice(0, attempts)) {
+    try {
+      return await callOpenRouterModel({
+        authorization,
+        model,
+        system,
+        prompt,
+      });
+    } catch (error) {
+      failures.push({
+        model,
+        message: error?.message || "unknown error",
+        statusCode: error?.statusCode || 0,
+      });
+      // An invalid key will fail for every model; stop early.
+      if (error?.statusCode === 401 || error?.statusCode === 403) break;
+    }
+  }
+  throw Object.assign(
+    new Error(
+      "All attempted OpenRouter free models were unavailable. Please try again shortly.",
+    ),
+    {
+      status: 503,
+      detail: failures
+        .map((failure) => `${failure.model}: ${failure.statusCode || "network"}`)
+        .join(" | ")
+        .slice(0, 800),
+    },
+  );
 }
 
 async function generateJson(options) {
-  const signal = AbortSignal.timeout(45_000);
+  const authorization =
+    options.authorization ||
+    (options.openRouterKey ? `Bearer ${options.openRouterKey}` : "");
   let result;
-  if (options.geminiKey) {
+  if (authorization) {
+    try {
+      result = await callOpenRouterWithRotation({
+        authorization,
+        configuredModel: options.openRouterModel,
+        system: options.system,
+        prompt: options.prompt,
+      });
+    } catch (error) {
+      if (!options.geminiKey) throw error;
+      // Gemini remains only a last-resort fallback when OpenRouter fails.
+      result = await callGemini({
+        apiKey: options.geminiKey,
+        model: options.geminiModel,
+        system: options.system,
+        prompt: options.prompt,
+        signal: AbortSignal.timeout(45_000),
+      });
+    }
+  } else if (options.geminiKey) {
     result = await callGemini({
       apiKey: options.geminiKey,
       model: options.geminiModel,
       system: options.system,
       prompt: options.prompt,
-      signal,
+      signal: AbortSignal.timeout(45_000),
     });
   } else {
-    const authorization =
-      options.authorization ||
-      (options.openRouterKey ? `Bearer ${options.openRouterKey}` : "");
-    if (!authorization)
-      throw Object.assign(
-        new Error(
-          "No AI provider is configured. Add GEMINI_API_KEY on the server or an OpenRouter key in Translator settings.",
-        ),
-        { status: 503 },
-      );
-    result = await callOpenRouter({
-      authorization,
-      model: options.openRouterModel,
-      system: options.system,
-      prompt: options.prompt,
-      signal,
-    });
+    throw Object.assign(
+      new Error(
+        "No OpenRouter API key is configured. Add OPENROUTER_API_KEY on the server or an OpenRouter key in Translator settings.",
+      ),
+      { status: 503 },
+    );
   }
   let parsed;
   try {
-    const cleaned = String(result.text)
+    let cleaned = String(result.text)
       .trim()
       .replace(/^```(?:json)?\s*/i, "")
       .replace(/```$/i, "")
       .trim();
+    const firstBrace = cleaned.indexOf("{");
+    const lastBrace = cleaned.lastIndexOf("}");
+    if (firstBrace > 0 || (firstBrace === 0 && lastBrace < cleaned.length - 1)) {
+      cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+    }
     parsed = JSON.parse(cleaned);
   } catch {
     throw Object.assign(
@@ -192,11 +512,15 @@ export async function explainQuestionWithAi({
     system,
     prompt,
   });
-  const parsed = ExplanationSchema.safeParse(generated.json);
+  const normalized = normalizeExplanation(generated.json, question);
+  const parsed = ExplanationSchema.safeParse(normalized);
   if (!parsed.success)
     throw Object.assign(
       new Error("The AI explanation did not match the expected format. Please try again."),
-      { status: 502, detail: parsed.error.message },
+      {
+        status: 502,
+        detail: `${parsed.error.message}\n${JSON.stringify(generated.json).slice(0, 1200)}`,
+      },
     );
   return {
     explanation: parsed.data,
@@ -261,7 +585,11 @@ export async function generateDraftQuestionWithAi({
     system,
     prompt,
   });
-  const parsed = DraftQuestionSchema.safeParse(generated.json);
+  const normalizedDraft = normalizeDraftQuestion(
+    generated.json,
+    topic || "general",
+  );
+  const parsed = DraftQuestionSchema.safeParse(normalizedDraft);
   if (!parsed.success)
     throw Object.assign(
       new Error("The generated question did not pass schema validation."),

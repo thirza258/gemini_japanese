@@ -6,12 +6,14 @@ services:
       args:
         VITE_OPENROUTER_MODEL: ${VITE_OPENROUTER_MODEL:-google/gemma-4-26b-a4b-it:free}
         VITE_OPENROUTER_ENDPOINT: ${VITE_OPENROUTER_ENDPOINT:-/api/openrouter/chat/completions}
+    # Load local secrets (including OPENROUTER_API_KEY) without baking them
+    # into the image. .env.local is optional on hosts that use .env instead.
+    env_file:
+      - path: .env
+        required: true
+      - path: .env.local
+        required: false
     environment:
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
-      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       # Local HTTP preview. Set COOKIE_SECURE=true when using HTTPS in production.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TRUST_PROXY: ${TRUST_PROXY:-false}
